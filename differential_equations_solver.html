@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حل المعادلات التفاضلية بالطرق العددية | Numerical Differential Equations Solver</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;900&family=Noto+Kufi+Arabic:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a5490;
+            --primary-light: #2d6ba8;
+            --primary-dark: #0f3d6e;
+            --secondary: #e67e22;
+            --accent: #16a085;
+            --bg-main: #0a1628;
+            --bg-card: #132340;
+            --bg-input: #1e3456;
+            --text-primary: #e8f0f7;
+            --text-secondary: #a8c5e0;
+            --border: #2d4a6f;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --warning: #f39c12;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #0f1f38 50%, var(--bg-main) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(26, 84, 144, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(22, 160, 133, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(230, 126, 34, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(19, 35, 64, 0.8) 100%);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--secondary));
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        h1 {
+            font-family: 'Noto Kufi Arabic', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #4da3ff, #16a085, #3498db);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            animation: fadeIn 1s ease-out 0.3s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .lang-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            padding: 8px 20px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-toggle:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 84, 144, 0.4);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.3s ease;
+            animation: slideUp 0.6s ease-out both;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 12px 48px rgba(26, 84, 144, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--accent), var(--primary));
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 84, 144, 0.2);
+            background: var(--bg-card);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .method-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .method-btn {
+            padding: 14px 20px;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .method-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .method-btn:hover::before {
+            left: 100%;
+        }
+
+        .method-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 84, 144, 0.3);
+        }
+
+        .method-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-color: var(--primary-light);
+            color: white;
+            box-shadow: 0 5px 20px rgba(26, 84, 144, 0.4);
+        }
+
+        .btn {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(26, 84, 144, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(26, 84, 144, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--accent), #138d75);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 25px rgba(22, 160, 133, 0.5);
+        }
+
+        #results {
+            animation: slideUp 0.6s ease-out 0.2s both;
+        }
+
+        #plotArea {
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid var(--border);
+            min-height: 400px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-input);
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 14px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        tr:hover {
+            background: rgba(26, 84, 144, 0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-input);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .example-btn {
+            padding: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            text-align: right;
+        }
+
+        .example-btn:hover {
+            border-color: var(--secondary);
+            background: var(--bg-card);
+            transform: translateX(-3px);
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            margin-top: 40px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            animation: fadeIn 1s ease-out 0.8s both;
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .author {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-top: 10px;
+            font-family: 'Amiri', serif;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid var(--error);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            color: #ff6b6b;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* RTL/LTR adjustments */
+        [dir="ltr"] .card-title::before {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        [dir="ltr"] .example-btn {
+            text-align: left;
+        }
+
+        [dir="ltr"] .example-btn:hover {
+            transform: translateX(3px);
+        }
+
+        [dir="ltr"] .lang-toggle {
+            left: auto;
+            right: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            header {
+                padding: 25px 15px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .input-group {
+                grid-template-columns: 1fr;
+            }
+
+            .method-selector {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        /* Arabic font enhancement */
+        [dir="rtl"] {
+            font-family: 'Cairo', 'Noto Kufi Arabic', sans-serif;
+        }
+
+        [dir="rtl"] input,
+        [dir="rtl"] select,
+        [dir="rtl"] textarea {
+            text-align: right;
+        }
+
+        code {
+            font-family: 'IBM Plex Mono', monospace;
+            background: rgba(22, 160, 133, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <button class="lang-toggle" onclick="toggleLanguage()">
+                <span id="langIcon">🌐</span>
+                <span id="langText">English</span>
+            </button>
+            <h1 id="mainTitle">حل المعادلات التفاضلية بالطرق العددية</h1>
+            <p class="subtitle" id="subtitle">Numerical Methods for Solving Ordinary Differential Equations</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Input Section -->
+            <div class="card">
+                <h2 class="card-title" id="inputTitle">📝 إدخال المعادلة</h2>
+                
+                <div class="form-group">
+                    <label id="equationLabel">المعادلة التفاضلية dy/dx = f(x,y)</label>
+                    <textarea id="equation" placeholder="مثال: x + y  أو  x*x - y  أو  sin(x) + cos(y)">x + y</textarea>
+                    <small style="color: var(--text-secondary); display: block; margin-top: 5px;" id="equationHelp">
+                        استخدم: +, -, *, /, sin(), cos(), tan(), exp(), log(), sqrt(), abs(), ^
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label id="initialLabel">الشروط الابتدائية</label>
+                    <div class="input-group">
+                        <div>
+                            <label style="font-size: 0.85rem;">x₀</label>
+                            <input type="number" id="x0" value="0" step="0.1">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem;">y₀</label>
+                            <input type="number" id="y0" value="1" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label id="rangeLabel">نطاق الحل</label>
+                    <div class="input-group">
+                        <div>
+                            <label style="font-size: 0.85rem;">x<sub>n</sub></label>
+                            <input type="number" id="xn" value="2" step="0.1">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem;" id="stepLabel">حجم الخطوة h</label>
+                            <input type="number" id="h" value="0.1" step="0.01" min="0.001">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label id="examplesLabel">أمثلة جاهزة</label>
+                    <div class="examples">
+                        <button class="example-btn" onclick="loadExample(1)">
+                            مثال 1: dy/dx = x + y
+                        </button>
+                        <button class="example-btn" onclick="loadExample(2)">
+                            مثال 2: dy/dx = x² - y
+                        </button>
+                        <button class="example-btn" onclick="loadExample(3)">
+                            مثال 3: dy/dx = sin(x) + y
+                        </button>
+                        <button class="example-btn" onclick="loadExample(4)">
+                            مثال 4: dy/dx = -2*x*y
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Method Selection -->
+            <div class="card">
+                <h2 class="card-title" id="methodTitle">⚙️ اختيار الطريقة العددية</h2>
+                
+                <div class="form-group">
+                    <label id="selectMethodLabel">اختر الطريقة (يمكن اختيار أكثر من طريقة للمقارنة)</label>
+                    <div class="method-selector">
+                        <button class="method-btn active" data-method="euler" onclick="toggleMethod(this)">
+                            <div>Euler's Method</div>
+                            <small style="opacity: 0.8;">طريقة أويلر</small>
+                        </button>
+                        <button class="method-btn" data-method="taylor2" onclick="toggleMethod(this)">
+                            <div>Taylor Order 2</div>
+                            <small style="opacity: 0.8;">تايلور من الرتبة 2</small>
+                        </button>
+                        <button class="method-btn" data-method="taylor3" onclick="toggleMethod(this)">
+                            <div>Taylor Order 3</div>
+                            <small style="opacity: 0.8;">تايلور من الرتبة 3</small>
+                        </button>
+                        <button class="method-btn" data-method="rk2" onclick="toggleMethod(this)">
+                            <div>Runge-Kutta 2</div>
+                            <small style="opacity: 0.8;">رونج-كوتا من الرتبة 2</small>
+                        </button>
+                        <button class="method-btn" data-method="rk4" onclick="toggleMethod(this)">
+                            <div>Runge-Kutta 4</div>
+                            <small style="opacity: 0.8;">رونج-كوتا من الرتبة 4</small>
+                        </button>
+                        <button class="method-btn" data-method="adams" onclick="toggleMethod(this)">
+                            <div>Adams-Bashforth</div>
+                            <small style="opacity: 0.8;">آدامز-باشفورث</small>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="solve()" id="solveBtn">
+                        🚀 حل المعادلة
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearResults()" id="clearBtn">
+                        🔄 مسح النتائج
+                    </button>
+                </div>
+
+                <div class="error-message" id="errorMsg"></div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="card" id="results" style="display: none;">
+            <h2 class="card-title" id="resultsTitle">📊 النتائج</h2>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div id="loadingText">جاري الحساب...</div>
+            </div>
+
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <div id="plotArea"></div>
+
+            <div class="table-container" id="tableContainer" style="display: none;">
+                <table id="resultsTable">
+                    <thead>
+                        <tr id="tableHeader"></tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <footer>
+            <p id="footerText">تم التطوير بواسطة</p>
+            <p class="author">سعاد سعيد</p>
+            <p style="margin-top: 10px; font-size: 0.85rem; color: var(--text-secondary);" id="footerNote">
+                جميع الطرق العددية مبنية على الفصل الخامس من المنهج الدراسي
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Language data
+        const translations = {
+            ar: {
+                mainTitle: 'حل المعادلات التفاضلية بالطرق العددية',
+                subtitle: 'Numerical Methods for Solving Ordinary Differential Equations',
+                langText: 'English',
+                inputTitle: '📝 إدخال المعادلة',
+                equationLabel: 'المعادلة التفاضلية dy/dx = f(x,y)',
+                equationHelp: 'استخدم: +, -, *, /, sin(), cos(), tan(), exp(), log(), sqrt(), abs(), ^',
+                initialLabel: 'الشروط الابتدائية',
+                rangeLabel: 'نطاق الحل',
+                stepLabel: 'حجم الخطوة h',
+                examplesLabel: 'أمثلة جاهزة',
+                methodTitle: '⚙️ اختيار الطريقة العددية',
+                selectMethodLabel: 'اختر الطريقة (يمكن اختيار أكثر من طريقة للمقارنة)',
+                solveBtn: '🚀 حل المعادلة',
+                clearBtn: '🔄 مسح النتائج',
+                resultsTitle: '📊 النتائج',
+                loadingText: 'جاري الحساب...',
+                footerText: 'تم التطوير بواسطة',
+                footerNote: 'جميع الطرق العددية مبنية على الفصل الخامس من المنهج الدراسي',
+                steps: 'عدد الخطوات',
+                finalValue: 'القيمة النهائية',
+                method: 'الطريقة'
+            },
+            en: {
+                mainTitle: 'Numerical Differential Equations Solver',
+                subtitle: 'Based on Chapter 5: Initial-Value Problems for Ordinary Differential Equations',
+                langText: 'العربية',
+                inputTitle: '📝 Equation Input',
+                equationLabel: 'Differential Equation dy/dx = f(x,y)',
+                equationHelp: 'Use: +, -, *, /, sin(), cos(), tan(), exp(), log(), sqrt(), abs(), ^',
+                initialLabel: 'Initial Conditions',
+                rangeLabel: 'Solution Range',
+                stepLabel: 'Step Size h',
+                examplesLabel: 'Ready Examples',
+                methodTitle: '⚙️ Numerical Method Selection',
+                selectMethodLabel: 'Select Method (Multiple methods can be selected for comparison)',
+                solveBtn: '🚀 Solve Equation',
+                clearBtn: '🔄 Clear Results',
+                resultsTitle: '📊 Results',
+                loadingText: 'Calculating...',
+                footerText: 'Developed by',
+                footerNote: 'All numerical methods are based on Chapter 5 of the curriculum',
+                steps: 'Number of Steps',
+                finalValue: 'Final Value',
+                method: 'Method'
+            }
+        };
+
+        let currentLang = 'ar';
+        let selectedMethods = ['euler'];
+
+        // Toggle language
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            
+            // Update all text elements
+            Object.keys(translations[currentLang]).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.textContent = translations[currentLang][key];
+                }
+            });
+        }
+
+        // Toggle method selection
+        function toggleMethod(btn) {
+            const method = btn.dataset.method;
+            btn.classList.toggle('active');
+            
+            if (selectedMethods.includes(method)) {
+                selectedMethods = selectedMethods.filter(m => m !== method);
+            } else {
+                selectedMethods.push(method);
+            }
+        }
+
+        // Load example equations
+        function loadExample(num) {
+            const examples = {
+                1: { eq: 'x + y', x0: 0, y0: 1, xn: 2, h: 0.1 },
+                2: { eq: 'x*x - y', x0: 0, y0: 0.5, xn: 2, h: 0.1 },
+                3: { eq: 'sin(x) + y', x0: 0, y0: 0, xn: 3.14, h: 0.1 },
+                4: { eq: '-2*x*y', x0: 0, y0: 1, xn: 1, h: 0.05 }
+            };
+            
+            const ex = examples[num];
+            document.getElementById('equation').value = ex.eq;
+            document.getElementById('x0').value = ex.x0;
+            document.getElementById('y0').value = ex.y0;
+            document.getElementById('xn').value = ex.xn;
+            document.getElementById('h').value = ex.h;
+        }
+
+        // Parse equation
+        function parseEquation(eqStr) {
+            // Replace ^ with pow for mathjs
+            eqStr = eqStr.replace(/\^/g, '^');
+            return math.compile(eqStr);
+        }
+
+        // Numerical Methods
+        function eulerMethod(f, x0, y0, xn, h) {
+            const results = [{x: x0, y: y0}];
+            let x = x0, y = y0;
+            
+            while (x < xn - h/2) {
+                const dy = f.evaluate({x: x, y: y});
+                y = y + h * dy;
+                x = x + h;
+                results.push({x: x, y: y});
+            }
+            
+            return results;
+        }
+
+        function taylor2Method(f, x0, y0, xn, h) {
+            const results = [{x: x0, y: y0}];
+            let x = x0, y = y0;
+            
+            while (x < xn - h/2) {
+                const f1 = f.evaluate({x: x, y: y});
+                // Numerical approximation of f'
+                const dx = 0.0001;
+                const dy = 0.0001;
+                const f2_x = (f.evaluate({x: x + dx, y: y}) - f1) / dx;
+                const f2_y = (f.evaluate({x: x, y: y + dy}) - f1) / dy;
+                const f2 = f2_x + f2_y * f1;
+                
+                y = y + h * f1 + (h * h / 2) * f2;
+                x = x + h;
+                results.push({x: x, y: y});
+            }
+            
+            return results;
+        }
+
+        function taylor3Method(f, x0, y0, xn, h) {
+            const results = [{x: x0, y: y0}];
+            let x = x0, y = y0;
+            
+            while (x < xn - h/2) {
+                const f1 = f.evaluate({x: x, y: y});
+                const dx = 0.0001;
+                const dy = 0.0001;
+                
+                // First derivative
+                const f2_x = (f.evaluate({x: x + dx, y: y}) - f1) / dx;
+                const f2_y = (f.evaluate({x: x, y: y + dy}) - f1) / dy;
+                const f2 = f2_x + f2_y * f1;
+                
+                // Second derivative (simplified)
+                const f3 = (f2_x + f2_y * f2) * 1.5; // Approximation
+                
+                y = y + h * f1 + (h * h / 2) * f2 + (h * h * h / 6) * f3;
+                x = x + h;
+                results.push({x: x, y: y});
+            }
+            
+            return results;
+        }
+
+        function rk2Method(f, x0, y0, xn, h) {
+            const results = [{x: x0, y: y0}];
+            let x = x0, y = y0;
+            
+            while (x < xn - h/2) {
+                const k1 = f.evaluate({x: x, y: y});
+                const k2 = f.evaluate({x: x + h, y: y + h * k1});
+                
+                y = y + h * (k1 + k2) / 2;
+                x = x + h;
+                results.push({x: x, y: y});
+            }
+            
+            return results;
+        }
+
+        function rk4Method(f, x0, y0, xn, h) {
+            const results = [{x: x0, y: y0}];
+            let x = x0, y = y0;
+            
+            while (x < xn - h/2) {
+                const k1 = f.evaluate({x: x, y: y});
+                const k2 = f.evaluate({x: x + h/2, y: y + h * k1 / 2});
+                const k3 = f.evaluate({x: x + h/2, y: y + h * k2 / 2});
+                const k4 = f.evaluate({x: x + h, y: y + h * k3});
+                
+                y = y + h * (k1 + 2*k2 + 2*k3 + k4) / 6;
+                x = x + h;
+                results.push({x: x, y: y});
+            }
+            
+            return results;
+        }
+
+        function adamsMethod(f, x0, y0, xn, h) {
+            // Use RK4 for first 3 points
+            const results = [];
+            let x = x0, y = y0;
+            const f_values = [];
+            
+            // Initial points using RK4
+            for (let i = 0; i < 4 && x < xn; i++) {
+                results.push({x: x, y: y});
+                f_values.push(f.evaluate({x: x, y: y}));
+                
+                if (i < 3) {
+                    const k1 = f.evaluate({x: x, y: y});
+                    const k2 = f.evaluate({x: x + h/2, y: y + h * k1 / 2});
+                    const k3 = f.evaluate({x: x + h/2, y: y + h * k2 / 2});
+                    const k4 = f.evaluate({x: x + h, y: y + h * k3});
+                    y = y + h * (k1 + 2*k2 + 2*k3 + k4) / 6;
+                    x = x + h;
+                }
+            }
+            
+            // Adams-Bashforth 4-step
+            while (x < xn - h/2) {
+                const predictor = y + h * (55 * f_values[3] - 59 * f_values[2] + 37 * f_values[1] - 9 * f_values[0]) / 24;
+                x = x + h;
+                
+                // Corrector (Adams-Moulton)
+                const f_pred = f.evaluate({x: x, y: predictor});
+                y = y + h * (9 * f_pred + 19 * f_values[3] - 5 * f_values[2] + f_values[1]) / 24;
+                
+                results.push({x: x, y: y});
+                f_values.shift();
+                f_values.push(f.evaluate({x: x, y: y}));
+            }
+            
+            return results;
+        }
+
+        // Main solve function
+        function solve() {
+            if (selectedMethods.length === 0) {
+                showError(currentLang === 'ar' ? 'الرجاء اختيار طريقة واحدة على الأقل' : 'Please select at least one method');
+                return;
+            }
+
+            try {
+                const eqStr = document.getElementById('equation').value;
+                const x0 = parseFloat(document.getElementById('x0').value);
+                const y0 = parseFloat(document.getElementById('y0').value);
+                const xn = parseFloat(document.getElementById('xn').value);
+                const h = parseFloat(document.getElementById('h').value);
+
+                if (isNaN(x0) || isNaN(y0) || isNaN(xn) || isNaN(h)) {
+                    throw new Error(currentLang === 'ar' ? 'الرجاء إدخال قيم صحيحة' : 'Please enter valid values');
+                }
+
+                if (h <= 0 || h > (xn - x0)) {
+                    throw new Error(currentLang === 'ar' ? 'حجم الخطوة غير صحيح' : 'Invalid step size');
+                }
+
+                const f = parseEquation(eqStr);
+                
+                // Show loading
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('loading').classList.add('active');
+                document.getElementById('statsGrid').innerHTML = '';
+                document.getElementById('plotArea').innerHTML = '';
+                document.getElementById('tableContainer').style.display = 'none';
+
+                setTimeout(() => {
+                    const methodsData = {};
+                    const methodNames = {
+                        euler: 'Euler',
+                        taylor2: 'Taylor-2',
+                        taylor3: 'Taylor-3',
+                        rk2: 'RK-2',
+                        rk4: 'RK-4',
+                        adams: 'Adams'
+                    };
+
+                    const methodFunctions = {
+                        euler: eulerMethod,
+                        taylor2: taylor2Method,
+                        taylor3: taylor3Method,
+                        rk2: rk2Method,
+                        rk4: rk4Method,
+                        adams: adamsMethod
+                    };
+
+                    selectedMethods.forEach(method => {
+                        methodsData[method] = methodFunctions[method](f, x0, y0, xn, h);
+                    });
+
+                    displayResults(methodsData, methodNames);
+                    document.getElementById('loading').classList.remove('active');
+                }, 100);
+
+            } catch (error) {
+                showError(error.message);
+                document.getElementById('loading').classList.remove('active');
+            }
+        }
+
+        function displayResults(methodsData, methodNames) {
+            // Display statistics
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = '';
+
+            Object.keys(methodsData).forEach(method => {
+                const data = methodsData[method];
+                const finalValue = data[data.length - 1].y;
+                
+                const statCard = document.createElement('div');
+                statCard.className = 'stat-card';
+                statCard.innerHTML = `
+                    <div class="stat-value">${finalValue.toFixed(6)}</div>
+                    <div class="stat-label">${methodNames[method]}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">
+                        ${translations[currentLang].steps}: ${data.length}
+                    </div>
+                `;
+                statsGrid.appendChild(statCard);
+            });
+
+            // Plot results
+            const traces = [];
+            const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'];
+            let colorIndex = 0;
+
+            Object.keys(methodsData).forEach(method => {
+                const data = methodsData[method];
+                traces.push({
+                    x: data.map(d => d.x),
+                    y: data.map(d => d.y),
+                    mode: 'lines+markers',
+                    name: methodNames[method],
+                    line: { width: 3, color: colors[colorIndex % colors.length] },
+                    marker: { size: 6 }
+                });
+                colorIndex++;
+            });
+
+            const layout = {
+                title: {
+                    text: currentLang === 'ar' ? 'مقارنة الطرق العددية' : 'Numerical Methods Comparison',
+                    font: { size: 18, color: '#e8f0f7', family: 'Cairo' }
+                },
+                xaxis: {
+                    title: 'x',
+                    gridcolor: '#2d4a6f',
+                    color: '#a8c5e0'
+                },
+                yaxis: {
+                    title: 'y',
+                    gridcolor: '#2d4a6f',
+                    color: '#a8c5e0'
+                },
+                plot_bgcolor: '#1e3456',
+                paper_bgcolor: '#1e3456',
+                font: { color: '#e8f0f7', family: 'Cairo' },
+                legend: {
+                    x: 1,
+                    xanchor: 'right',
+                    y: 1,
+                    bgcolor: 'rgba(19, 35, 64, 0.8)',
+                    bordercolor: '#2d4a6f',
+                    borderwidth: 1
+                },
+                hovermode: 'x unified'
+            };
+
+            Plotly.newPlot('plotArea', traces, layout, {responsive: true});
+
+            // Display table for first method
+            displayTable(methodsData[selectedMethods[0]], methodNames[selectedMethods[0]]);
+        }
+
+        function displayTable(data, methodName) {
+            const tableContainer = document.getElementById('tableContainer');
+            const tableHeader = document.getElementById('tableHeader');
+            const tableBody = document.getElementById('tableBody');
+
+            tableHeader.innerHTML = `
+                <th>n</th>
+                <th>x<sub>n</sub></th>
+                <th>y<sub>n</sub></th>
+            `;
+
+            tableBody.innerHTML = '';
+            data.forEach((point, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index}</td>
+                    <td>${point.x.toFixed(6)}</td>
+                    <td>${point.y.toFixed(6)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            tableContainer.style.display = 'block';
+        }
+
+        function showError(message) {
+            const errorMsg = document.getElementById('errorMsg');
+            errorMsg.textContent = message;
+            errorMsg.classList.add('show');
+            setTimeout(() => {
+                errorMsg.classList.remove('show');
+            }, 5000);
+        }
+
+        function clearResults() {
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('statsGrid').innerHTML = '';
+            document.getElementById('plotArea').innerHTML = '';
+            document.getElementById('tableContainer').style.display = 'none';
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            console.log('Differential Equations Solver initialized');
+        });
+    </script>
+</body>
+</html>
